@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Retro-Spiele</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background-color: #111424;
+      color: #f4f6fb;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 48px 20px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    header h1 {
+      font-size: 2.2rem;
+      letter-spacing: 1px;
+      color: #ffd95e;
+      margin-bottom: 8px;
+    }
+
+    header p {
+      color: #aeb6d1;
+      font-size: 1.05rem;
+    }
+
+    /* Platz für max. 3 Kacheln à 400px + 2×24px Abstand = 1248px */
+    .games-list {
+      width: 100%;
+      max-width: 1248px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 24px;
+    }
+
+    .game-card {
+      width: 400px;
+      height: 400px;
+      display: flex;
+      flex-direction: column;
+      background-color: #1c2138;
+      border: 2px solid #2e365c;
+      border-radius: 14px;
+      padding: 14px;
+      gap: 14px;
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .game-card:hover,
+    .game-card:focus-visible {
+      transform: translateY(-3px);
+      border-color: #ffd95e;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      outline: none;
+    }
+
+    .game-card img {
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid #3c4673;
+      background-color: #0b0d17;
+    }
+
+    .game-info {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 4px;
+    }
+
+    .game-info h2 {
+      font-size: 1.45rem;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .play-btn {
+      display: inline-block;
+      padding: 9px 18px;
+      background-color: #ffd95e;
+      color: #111424;
+      font-weight: 700;
+      font-size: 1rem;
+      border-radius: 8px;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Retro-Spiele</h1>
+    <p>Einfach auf ein Spiel klicken, um es direkt im Browser zu starten.</p>
+  </header>
+
+  <main class="games-list">
+
+    <!-- Spiel 1 -->
+    <a class="game-card" href="./pac-man/pac-man.html">
+      <img src="./pac-man/screenshot_pacman.png" alt="Vorschau Pac-Man">
+      <div class="game-info">
+        <h2>Pac-Man</h2>
+        <span class="play-btn">Spielen</span>
+      </div>
+    </a>
+
+    <!-- Spiel 2 -->
+    <a class="game-card" href="./galaga/galaga.html">
+      <img src="./galaga/screenshot_galaga.png" alt="Vorschau Galaga">
+      <div class="game-info">
+        <h2>Galaga</h2>
+        <span class="play-btn">Spielen</span>
+      </div>
+    </a>
+
+  </main>
+
+</body>
+</html>
