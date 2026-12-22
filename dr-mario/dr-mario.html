@@ -1,0 +1,1702 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DR. MARIO - Retro Arcade</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #070710;
+            --panel-bg: #0f0f1d;
+            --neon-cyan: #00f0f0;
+            --neon-pink: #ff3b5c;
+            --neon-blue: #29a8ff;
+            --neon-yellow: #ffd60a;
+            --neon-green: #00f078;
+            --text-color: #f0f4ff;
+            --border-color: #2a2a4a;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 12px;
+            background-color: var(--bg-color);
+            background-image:
+                radial-gradient(circle at 50% 0%, #1a1538 0%, transparent 60%),
+                linear-gradient(rgba(41, 168, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(41, 168, 255, 0.03) 1px, transparent 1px);
+            background-size: 100% 100%, 30px 30px, 30px 30px;
+            color: var(--text-color);
+            font-family: 'Press Start 2P', monospace;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+        }
+
+        header {
+            width: 100%;
+            max-width: 780px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 14px;
+            gap: 12px;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: clamp(1.2rem, 3.2vw, 1.8rem);
+            color: var(--neon-cyan);
+            text-shadow: 0 0 10px rgba(0, 240, 240, 0.65), 0 0 22px rgba(0, 240, 240, 0.35);
+            letter-spacing: 3px;
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+        }
+
+        .version {
+            font-size: clamp(0.55rem, 1.5vw, 0.7rem);
+            color: #8a95b5;
+            text-shadow: 0 0 6px rgba(0, 240, 240, 0.3);
+            letter-spacing: 1px;
+        }
+
+        .sound-btn {
+            background: var(--panel-bg);
+            color: var(--neon-yellow);
+            border: 2px solid var(--neon-yellow);
+            border-radius: 6px;
+            padding: 9px 12px;
+            font-family: inherit;
+            font-size: 0.6rem;
+            cursor: pointer;
+            box-shadow: 0 0 8px rgba(255, 214, 10, 0.3);
+            transition: transform 0.1s, background 0.15s;
+            white-space: nowrap;
+        }
+
+        .sound-btn:hover {
+            background: rgba(255, 214, 10, 0.15);
+        }
+
+        .sound-btn:active {
+            transform: scale(0.95);
+        }
+
+        .sound-btn.muted {
+            color: #777;
+            border-color: #555;
+            box-shadow: none;
+        }
+
+        .game-wrapper {
+            display: flex;
+            flex-direction: row;
+            align-items: flex-start;
+            justify-content: center;
+            gap: 24px;
+            width: 100%;
+            max-width: 820px;
+        }
+
+        .board-container {
+            position: relative;
+            background: #04040a;
+            border: 3px solid var(--neon-blue);
+            border-radius: 12px;
+            box-shadow:
+                0 0 22px rgba(41, 168, 255, 0.4),
+                inset 0 0 20px rgba(0, 0, 0, 0.9);
+            padding: 6px;
+            flex-shrink: 0;
+        }
+
+        canvas#board {
+            display: block;
+            width: auto;
+            height: min(84vh, 770px);
+            aspect-ratio: 380 / 770;
+            max-width: 92vw;
+            background: #05050d;
+            border-radius: 8px;
+        }
+
+        /* Combo-Banner bei Kettenreaktionen */
+        .combo-banner {
+            position: absolute;
+            top: 36%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.5);
+            font-size: clamp(1rem, 2.5vw, 1.45rem);
+            color: #fff;
+            text-shadow:
+                0 0 10px var(--neon-yellow),
+                0 0 20px var(--neon-pink);
+            pointer-events: none;
+            z-index: 20;
+            opacity: 0;
+            white-space: nowrap;
+        }
+
+        .combo-banner.show {
+            animation: comboPop 0.85s ease-out forwards;
+        }
+
+        @keyframes comboPop {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+            25% { opacity: 1; transform: translate(-50%, -60%) scale(1.2); }
+            65% { opacity: 1; transform: translate(-50%, -70%) scale(1.0); }
+            100% { opacity: 0; transform: translate(-50%, -95%) scale(1.1); }
+        }
+
+        /* Overlays */
+        .overlay {
+            position: absolute;
+            inset: 6px;
+            background: rgba(6, 6, 16, 0.93);
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 20px;
+            z-index: 15;
+            backdrop-filter: blur(2px);
+        }
+
+        .overlay.hidden {
+            display: none;
+        }
+
+        .overlay h2 {
+            font-size: clamp(1rem, 2.6vw, 1.35rem);
+            line-height: 1.5;
+            margin: 0 0 18px 0;
+            color: var(--neon-yellow);
+            text-shadow: 0 0 12px rgba(255, 214, 10, 0.65);
+        }
+
+        .overlay.gameover h2 {
+            color: var(--neon-pink);
+            text-shadow: 0 0 12px rgba(255, 59, 92, 0.7);
+        }
+
+        .overlay.levelclear h2 {
+            color: var(--neon-green);
+            text-shadow: 0 0 12px rgba(0, 240, 120, 0.7);
+        }
+
+        .overlay p {
+            font-size: 0.62rem;
+            line-height: 1.8;
+            color: #c8d0e8;
+            margin: 6px 0;
+        }
+
+        .overlay .final-score {
+            font-size: 1.1rem;
+            color: var(--neon-cyan);
+            margin: 10px 0 16px 0;
+            text-shadow: 0 0 8px rgba(0, 240, 240, 0.6);
+        }
+
+        /* Auswahl im Startbildschirm */
+        .start-options {
+            width: 100%;
+            max-width: 260px;
+            margin: 6px 0 14px 0;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option-group {
+            background: rgba(20, 22, 42, 0.85);
+            border: 1px solid #2e325c;
+            border-radius: 6px;
+            padding: 10px;
+        }
+
+        .option-label {
+            font-size: 0.55rem;
+            color: #9aa6c8;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .option-label span {
+            color: var(--neon-cyan);
+        }
+
+        .level-controls {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .level-btn {
+            background: #1a1e3c;
+            color: #fff;
+            border: 2px solid #41487a;
+            border-radius: 5px;
+            width: 34px;
+            height: 30px;
+            font-family: inherit;
+            font-size: 0.75rem;
+            cursor: pointer;
+        }
+
+        .level-btn:hover {
+            border-color: var(--neon-cyan);
+        }
+
+        .level-display {
+            font-size: 0.9rem;
+            color: var(--neon-yellow);
+            min-width: 48px;
+        }
+
+        .speed-buttons {
+            display: flex;
+            gap: 4px;
+        }
+
+        .speed-btn {
+            flex: 1;
+            background: #14172e;
+            color: #8a95b5;
+            border: 2px solid #2f345e;
+            border-radius: 5px;
+            padding: 7px 2px;
+            font-family: inherit;
+            font-size: 0.44rem;
+            cursor: pointer;
+            transition: all 0.12s;
+        }
+
+        .speed-btn.active {
+            background: rgba(0, 240, 240, 0.15);
+            color: var(--neon-cyan);
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 8px rgba(0, 240, 240, 0.3);
+        }
+
+        .arcade-btn {
+            background: linear-gradient(180deg, #ff3b5c 0%, #c81040 100%);
+            color: #fff;
+            border: 2px solid #ff8ca0;
+            border-radius: 8px;
+            padding: 13px 22px;
+            font-family: inherit;
+            font-size: 0.75rem;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #700020, 0 0 16px rgba(255, 59, 92, 0.5);
+            transition: transform 0.08s, box-shadow 0.08s;
+            margin-top: 8px;
+        }
+
+        .arcade-btn.green {
+            background: linear-gradient(180deg, #00e676 0%, #009c4f 100%);
+            border-color: #80ffb8;
+            box-shadow: 0 4px 0 #00572a, 0 0 16px rgba(0, 240, 120, 0.45);
+        }
+
+        .arcade-btn.secondary {
+            background: linear-gradient(180deg, #2b3566 0%, #192040 100%);
+            border-color: var(--neon-cyan);
+            box-shadow: 0 4px 0 #0d1226, 0 0 14px rgba(0, 240, 240, 0.3);
+        }
+
+        .overlay-actions {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            max-width: 240px;
+            margin-top: 8px;
+        }
+
+        .overlay-actions .arcade-btn {
+            width: 100%;
+            margin-top: 0;
+        }
+
+        .arcade-btn:hover {
+            filter: brightness(1.1);
+        }
+
+        .arcade-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #700020;
+        }
+
+        .blink {
+            animation: blink 1.2s infinite;
+        }
+
+        @keyframes blink {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0.35; }
+        }
+
+        /* Seitenleiste */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            width: 250px;
+            flex-shrink: 0;
+        }
+
+        .panel {
+            background: var(--panel-bg);
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px;
+            box-shadow: 0 0 12px rgba(0, 0, 0, 0.5);
+        }
+
+        .panel-label {
+            font-size: 0.56rem;
+            color: #8a95b5;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .panel-value {
+            font-size: 0.92rem;
+            color: var(--neon-cyan);
+            text-shadow: 0 0 6px rgba(0, 240, 240, 0.5);
+            word-break: break-all;
+        }
+
+        .panel-value.highscore {
+            color: var(--neon-yellow);
+            text-shadow: 0 0 6px rgba(255, 214, 10, 0.5);
+        }
+
+        .panel-value.level {
+            color: var(--neon-green);
+            text-shadow: 0 0 6px rgba(0, 240, 120, 0.5);
+        }
+
+        .virus-counters {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px solid #222645;
+            font-size: 0.62rem;
+        }
+
+        .v-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .v-icon {
+            width: 28px;
+            height: 28px;
+            display: block;
+            flex-shrink: 0;
+        }
+
+        .next-box {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #05050d;
+            border: 2px solid #1e1e38;
+            border-radius: 6px;
+            padding: 10px;
+        }
+
+        canvas#next-canvas {
+            display: block;
+            width: 160px;
+            height: 76px;
+        }
+
+        .speed-indicator {
+            font-size: 0.68rem;
+            color: var(--neon-yellow);
+        }
+
+        .side-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .mini-btn {
+            flex: 1;
+            background: #141428;
+            color: #fff;
+            border: 2px solid #3c3c6e;
+            border-radius: 6px;
+            padding: 9px 6px;
+            font-family: inherit;
+            font-size: 0.5rem;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s;
+        }
+
+        .mini-btn:hover {
+            background: #1e1e3e;
+            border-color: var(--neon-cyan);
+        }
+
+        .mini-btn.menu-btn {
+            width: 100%;
+            background: linear-gradient(180deg, #242b52 0%, #141833 100%);
+            color: var(--neon-cyan);
+            border: 2px solid var(--neon-cyan);
+            padding: 10px 8px;
+            font-size: 0.56rem;
+            box-shadow: 0 0 10px rgba(0, 240, 240, 0.25);
+        }
+
+        .mini-btn.menu-btn:hover {
+            background: rgba(0, 240, 240, 0.16);
+        }
+
+        .controls-list {
+            font-size: 0.5rem;
+            line-height: 2;
+            color: #a4b0d0;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .controls-list span {
+            color: var(--neon-cyan);
+        }
+
+        @media (max-width: 720px) {
+            .game-wrapper {
+                flex-direction: column;
+                align-items: center;
+                gap: 14px;
+            }
+
+            canvas#board {
+                height: auto;
+                width: min(92vw, 340px);
+            }
+
+            .sidebar {
+                width: 100%;
+                max-width: 340px;
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 8px;
+            }
+
+            .next-panel,
+            .side-actions,
+            .controls-panel {
+                grid-column: span 2;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>DR. MARIO <span class="version">v1.0</span></h1>
+        <button id="sound-toggle" class="sound-btn" type="button">TON: AN</button>
+    </header>
+
+    <main class="game-wrapper">
+        <!-- Spielfeld-Container (Flasche) -->
+        <div class="board-container">
+            <canvas id="board" width="380" height="770"></canvas>
+            <div id="combo-banner" class="combo-banner">COMBO x2!</div>
+
+            <!-- Start-Overlay -->
+            <div id="start-overlay" class="overlay">
+                <h2 class="blink">DR. MARIO</h2>
+
+                <div class="start-options">
+                    <div class="option-group">
+                        <div class="option-label">VIRUS-LEVEL <span id="start-virus-count">24 VIREN</span></div>
+                        <div class="level-controls">
+                            <button id="lvl-minus" class="level-btn" type="button">-</button>
+                            <div id="start-level-display" class="level-display">5</div>
+                            <button id="lvl-plus" class="level-btn" type="button">+</button>
+                        </div>
+                    </div>
+
+                    <div class="option-group">
+                        <div class="option-label">GESCHWINDIGKEIT</div>
+                        <div class="speed-buttons">
+                            <button class="speed-btn" data-speed="slow" type="button">LANGSAM</button>
+                            <button class="speed-btn active" data-speed="med" type="button">MITTEL</button>
+                            <button class="speed-btn" data-speed="high" type="button">SCHNELL</button>
+                        </div>
+                    </div>
+                </div>
+
+                <button id="start-btn" class="arcade-btn" type="button">SPIELEN</button>
+            </div>
+
+            <!-- Pause-Overlay -->
+            <div id="pause-overlay" class="overlay hidden">
+                <h2>PAUSE</h2>
+                <p>Drücke P oder klicke<br>zum Weiterspielen</p>
+                <div class="overlay-actions">
+                    <button id="resume-btn" class="arcade-btn" type="button">WEITER</button>
+                    <button id="pause-restart-btn" class="arcade-btn green" type="button">NEUSTART</button>
+                    <button id="pause-menu-btn" class="arcade-btn secondary" type="button">LEVELAUSWAHL</button>
+                </div>
+            </div>
+
+            <!-- Level-Geschafft-Overlay -->
+            <div id="levelclear-overlay" class="overlay levelclear hidden">
+                <h2>LEVEL<br>GESCHAFFT!</h2>
+                <p>PUNKTE</p>
+                <div id="clear-score" class="final-score">0</div>
+                <div class="overlay-actions">
+                    <button id="next-level-btn" class="arcade-btn green" type="button">NÄCHSTES LEVEL</button>
+                    <button id="clear-menu-btn" class="arcade-btn secondary" type="button">LEVELAUSWAHL</button>
+                </div>
+            </div>
+
+            <!-- Game-Over-Overlay -->
+            <div id="gameover-overlay" class="overlay gameover hidden">
+                <h2>GAME OVER</h2>
+                <p>PUNKTE</p>
+                <div id="final-score" class="final-score">0</div>
+                <p id="new-highscore-msg" style="color: #ffd60a; display: none;">★ NEUER HIGHSCORE! ★</p>
+                <div class="overlay-actions">
+                    <button id="restart-btn" class="arcade-btn" type="button">NOCHMAL SPIELEN</button>
+                    <button id="gameover-menu-btn" class="arcade-btn secondary" type="button">LEVELAUSWAHL</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Seitenleiste -->
+        <aside class="sidebar">
+            <div class="panel">
+                <div class="panel-label">PUNKTE</div>
+                <div id="score" class="panel-value">0</div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-label">HIGHSCORE</div>
+                <div id="highscore" class="panel-value highscore">0</div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-label">LEVEL</div>
+                <div id="level" class="panel-value level">5</div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-label">VIREN</div>
+                <div id="viruses-total" class="panel-value">0</div>
+                <div class="virus-counters">
+                    <span class="v-badge"><canvas id="v-icon-red" class="v-icon" width="32" height="32"></canvas><span id="v-red">0</span></span>
+                    <span class="v-badge"><canvas id="v-icon-blue" class="v-icon" width="32" height="32"></canvas><span id="v-blue">0</span></span>
+                    <span class="v-badge"><canvas id="v-icon-yellow" class="v-icon" width="32" height="32"></canvas><span id="v-yellow">0</span></span>
+                </div>
+            </div>
+
+            <div class="panel next-panel">
+                <div class="panel-label">NÄCHSTER</div>
+                <div class="next-box">
+                    <canvas id="next-canvas" width="160" height="76"></canvas>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-label">GESCHW.</div>
+                <div id="speed-indicator" class="speed-indicator">MITTEL</div>
+            </div>
+
+            <div class="side-actions">
+                <button id="pause-btn" class="mini-btn" type="button">PAUSE (P)</button>
+                <button id="reset-btn" class="mini-btn" type="button">NEUSTART (R)</button>
+            </div>
+
+            <button id="menu-btn" class="mini-btn menu-btn" type="button">LEVELAUSWAHL</button>
+
+            <div class="panel controls-panel">
+                <div class="panel-label">STEUERUNG</div>
+                <ul class="controls-list">
+                    <li><span>←/→ A/D</span> Bewegen</li>
+                    <li><span>↓ / S</span> Soft Drop</li>
+                    <li><span>Space</span> Hard Drop</li>
+                    <li><span>↑ / M</span> Drehen ↻</li>
+                    <li><span>N</span> Drehen ↺</li>
+                    <li><span>P</span> Pause</li>
+                    <li><span>R</span> Neustart</li>
+                </ul>
+            </div>
+        </aside>
+    </main>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // Spielfeld-Konstanten (8x16 Flasche, Blockgröße 42px)
+            const COLS = 8;
+            const ROWS = 16;
+            const CELL = 42;
+            const OFFSET_X = 22;  // Rand links/rechts für die Glasflasche
+            const OFFSET_Y = 76;  // Platz oben für den Flaschenhals
+            const HIGHSCORE_KEY = 'retro_dr_mario_highscore_v1';
+
+            const COLOR_KEYS = ['red', 'blue', 'yellow'];
+            const COLORS = {
+                red: { main: '#ff3b5c', light: '#ff8da1', dark: '#a3102d' },
+                blue: { main: '#29a8ff', light: '#8cd3ff', dark: '#0d5ca3' },
+                yellow: { main: '#ffd60a', light: '#fff08a', dark: '#b38d00' }
+            };
+
+            const SPEED_CONFIG = {
+                slow: { label: 'LANGSAM', interval: 1100, mult: 1 },
+                med: { label: 'MITTEL', interval: 720, mult: 2 },
+                high: { label: 'SCHNELL', interval: 420, mult: 3 }
+            };
+
+            // DOM-Elemente
+            const canvas = document.getElementById('board');
+            const ctx = canvas.getContext('2d');
+            const nextCanvas = document.getElementById('next-canvas');
+            const nextCtx = nextCanvas.getContext('2d');
+            const comboBanner = document.getElementById('combo-banner');
+
+            const scoreEl = document.getElementById('score');
+            const highscoreEl = document.getElementById('highscore');
+            const levelEl = document.getElementById('level');
+            const virusesTotalEl = document.getElementById('viruses-total');
+            const vRedEl = document.getElementById('v-red');
+            const vBlueEl = document.getElementById('v-blue');
+            const vYellowEl = document.getElementById('v-yellow');
+            const speedIndicatorEl = document.getElementById('speed-indicator');
+
+            const startOverlay = document.getElementById('start-overlay');
+            const pauseOverlay = document.getElementById('pause-overlay');
+            const levelclearOverlay = document.getElementById('levelclear-overlay');
+            const gameoverOverlay = document.getElementById('gameover-overlay');
+
+            const startLevelDisplay = document.getElementById('start-level-display');
+            const startVirusCount = document.getElementById('start-virus-count');
+            const clearScoreEl = document.getElementById('clear-score');
+            const finalScoreEl = document.getElementById('final-score');
+            const newHighscoreMsg = document.getElementById('new-highscore-msg');
+            const soundToggleBtn = document.getElementById('sound-toggle');
+
+            // Web Audio API Retro-Soundeffekte
+            let audioCtx = null;
+            let soundEnabled = true;
+
+            function initAudio() {
+                try {
+                    if (!audioCtx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (AudioCtx) audioCtx = new AudioCtx();
+                    }
+                    if (audioCtx && audioCtx.state === 'suspended') {
+                        audioCtx.resume().catch(() => {});
+                    }
+                } catch (e) {}
+            }
+
+            function playTone(freq, duration, type = 'square', volume = 0.07, delay = 0) {
+                if (!soundEnabled || !audioCtx) return;
+                try {
+                    const now = audioCtx.currentTime + delay;
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, now);
+                    gain.gain.setValueAtTime(volume, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + duration);
+                } catch (e) {}
+            }
+
+            const sfx = {
+                move: () => playTone(280, 0.035, 'triangle', 0.05),
+                rotate: () => playTone(460, 0.05, 'square', 0.045),
+                land: () => playTone(160, 0.06, 'triangle', 0.07),
+                hardDrop: () => {
+                    playTone(150, 0.08, 'sawtooth', 0.08);
+                    playTone(90, 0.11, 'triangle', 0.07, 0.03);
+                },
+                clear: (combo) => {
+                    const base = 440 + Math.min(combo - 1, 5) * 90;
+                    playTone(base, 0.09, 'square', 0.07, 0);
+                    playTone(base * 1.25, 0.11, 'square', 0.07, 0.05);
+                },
+                virusPop: () => {
+                    playTone(680, 0.07, 'sawtooth', 0.06, 0);
+                    playTone(880, 0.09, 'square', 0.07, 0.05);
+                },
+                fallTick: () => playTone(200, 0.03, 'triangle', 0.03),
+                levelClear: () => {
+                    [523.25, 659.25, 783.99, 1046.5].forEach((n, i) =>
+                        playTone(n, 0.16, 'square', 0.08, i * 0.09)
+                    );
+                },
+                gameOver: () => {
+                    [392, 349.23, 311.13, 261.63].forEach((n, i) =>
+                        playTone(n, 0.22, 'sawtooth', 0.08, i * 0.15)
+                    );
+                }
+            };
+
+            // Spielzustand (State Machine)
+            // 'START' | 'PLAYING' | 'CLEARING' | 'FALLING' | 'PAUSED' | 'LEVEL_CLEAR' | 'GAME_OVER'
+            let state = 'START';
+            let prevState = 'PLAYING';
+
+            let grid = [];
+            let nextPairId = 1;
+            let activePill = null;
+            let nextPill = null;
+
+            let virusLevel = 5;
+            let speedKey = 'med';
+            let score = 0;
+            let highscore = loadHighscore();
+            let comboCount = 0;
+
+            let clearingCells = [];
+            let clearTimer = 0;
+            const CLEAR_DURATION = 340;
+            let fallTimer = 0;
+            const FALL_INTERVAL = 110;
+            let dropTimer = 0;
+
+            let particles = [];
+            let virusAnimTimer = 0;
+            let virusFrame = 0;
+
+            let lastTime = 0;
+            let rafId = null;
+
+            function loadHighscore() {
+                try {
+                    return parseInt(localStorage.getItem(HIGHSCORE_KEY) || '0', 10) || 0;
+                } catch (e) {
+                    return 0;
+                }
+            }
+
+            function saveHighscore(val) {
+                try {
+                    localStorage.setItem(HIGHSCORE_KEY, String(val));
+                } catch (e) {}
+            }
+
+            function createEmptyGrid() {
+                return Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+            }
+
+            function getVirusTargetCount(lvl) {
+                return Math.min(84, (lvl + 1) * 4);
+            }
+
+            function updateStartUI() {
+                startLevelDisplay.textContent = virusLevel;
+                startVirusCount.textContent = `${getVirusTargetCount(virusLevel)} VIREN`;
+            }
+
+            // Viren zufällig im unteren Teil der Flasche platzieren
+            function placeViruses(lvl) {
+                const count = getVirusTargetCount(lvl);
+                // Höchste erlaubte Reihe (weiter oben bei höherem Level)
+                const minRow = Math.max(3, 6 - Math.floor(lvl / 4));
+                const positions = [];
+                for (let r = minRow; r < ROWS; r++) {
+                    for (let c = 0; c < COLS; c++) {
+                        positions.push({ r, c });
+                    }
+                }
+                // Mischen (Fisher-Yates)
+                for (let i = positions.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [positions[i], positions[j]] = [positions[j], positions[i]];
+                }
+
+                let placed = 0;
+                let colorIdx = 0;
+                for (const pos of positions) {
+                    if (placed >= count) break;
+                    // Farben möglichst gleichmäßig verteilen und 3er-Reihen beim Start vermeiden
+                    let chosen = null;
+                    for (let attempt = 0; attempt < 3; attempt++) {
+                        const candidate = COLOR_KEYS[(colorIdx + attempt) % 3];
+                        if (!wouldCreateThree(pos.r, pos.c, candidate)) {
+                            chosen = candidate;
+                            break;
+                        }
+                    }
+                    if (!chosen) chosen = COLOR_KEYS[colorIdx % 3];
+                    grid[pos.r][pos.c] = { type: 'virus', color: chosen };
+                    colorIdx++;
+                    placed++;
+                }
+            }
+
+            function wouldCreateThree(r, c, color) {
+                const same = (rr, cc) =>
+                    rr >= 0 && rr < ROWS && cc >= 0 && cc < COLS &&
+                    grid[rr][cc] && grid[rr][cc].color === color;
+                const h = (same(r, c - 1) && same(r, c - 2)) ||
+                          (same(r, c - 1) && same(r, c + 1)) ||
+                          (same(r, c + 1) && same(r, c + 2));
+                const v = (same(r - 1, c) && same(r - 2, c)) ||
+                          (same(r - 1, c) && same(r + 1, c)) ||
+                          (same(r + 1, c) && same(r + 2, c));
+                return h || v;
+            }
+
+            function randomColor() {
+                return COLOR_KEYS[Math.floor(Math.random() * COLOR_KEYS.length)];
+            }
+
+            function generateNextPillColors() {
+                return { c1: randomColor(), c2: randomColor() };
+            }
+
+            // Neue Kapsel am Flaschenhals spawnen (Spalten 3 & 4, Reihe 0)
+            function spawnPill() {
+                if (grid[0][3] !== null || grid[0][4] !== null) {
+                    triggerGameOver();
+                    return;
+                }
+                const colors = nextPill || generateNextPillColors();
+                activePill = {
+                    x: 3,
+                    y: 0,
+                    orient: 0, // 0: horiz (c1 links, c2 rechts), 1: vert (c1 oben, c2 unten), 2: horiz (c2 links, c1 rechts), 3: vert (c2 oben, c1 unten)
+                    c1: colors.c1,
+                    c2: colors.c2
+                };
+                nextPill = generateNextPillColors();
+                drawNextPill();
+                dropTimer = 0;
+                state = 'PLAYING';
+            }
+
+            function getPillCells(pill) {
+                const { x, y, orient, c1, c2 } = pill;
+                if (orient === 0) return [{ x, y, color: c1, side: 'left' }, { x: x + 1, y, color: c2, side: 'right' }];
+                if (orient === 1) return [{ x, y, color: c1, side: 'top' }, { x, y: y + 1, color: c2, side: 'bottom' }];
+                if (orient === 2) return [{ x, y, color: c2, side: 'left' }, { x: x + 1, y, color: c1, side: 'right' }];
+                return [{ x, y, color: c2, side: 'top' }, { x, y: y + 1, color: c1, side: 'bottom' }];
+            }
+
+            function canPlacePill(pill) {
+                const cells = getPillCells(pill);
+                for (const cell of cells) {
+                    if (cell.x < 0 || cell.x >= COLS || cell.y >= ROWS) return false;
+                    if (cell.y >= 0 && grid[cell.y][cell.x] !== null) return false;
+                }
+                return true;
+            }
+
+            function movePill(dx, dy) {
+                if (state !== 'PLAYING' || !activePill) return false;
+                const moved = { ...activePill, x: activePill.x + dx, y: activePill.y + dy };
+                if (canPlacePill(moved)) {
+                    activePill = moved;
+                    if (dx !== 0) sfx.move();
+                    return true;
+                }
+                return false;
+            }
+
+            // Harter Drop mit der Leertaste bis nach ganz unten
+            function hardDropPill() {
+                if (state !== 'PLAYING' || !activePill) return;
+                while (canPlacePill({ ...activePill, y: activePill.y + 1 })) {
+                    activePill.y++;
+                }
+                dropTimer = 0;
+                sfx.hardDrop();
+                lockActivePill();
+            }
+
+            function rotatePill(cw = true) {
+                if (state !== 'PLAYING' || !activePill) return;
+                const newOrient = (activePill.orient + (cw ? 1 : 3)) % 4;
+                const test = { ...activePill, orient: newOrient };
+
+                // Standard-Drehung oder leichter Wall-Kick nach links/oben
+                const kicks = [
+                    { dx: 0, dy: 0 },
+                    { dx: -1, dy: 0 },
+                    { dx: 1, dy: 0 },
+                    { dx: 0, dy: -1 }
+                ];
+                for (const k of kicks) {
+                    const kicked = { ...test, x: test.x + k.dx, y: test.y + k.dy };
+                    if (canPlacePill(kicked)) {
+                        activePill = kicked;
+                        sfx.rotate();
+                        return;
+                    }
+                }
+            }
+
+            function lockActivePill() {
+                if (!activePill) return;
+                const pairId = nextPairId++;
+                const cells = getPillCells(activePill);
+                for (const cell of cells) {
+                    if (cell.y >= 0 && cell.y < ROWS) {
+                        grid[cell.y][cell.x] = {
+                            type: 'pill',
+                            color: cell.color,
+                            pairId,
+                            side: cell.side
+                        };
+                    }
+                }
+                activePill = null;
+                comboCount = 0;
+                sfx.land();
+                checkMatchesAndAdvance();
+            }
+
+            // 4 oder mehr gleiche Farben horizontal oder vertikal finden
+            function findMatches() {
+                const matched = new Set();
+
+                // Horizontal
+                for (let r = 0; r < ROWS; r++) {
+                    let runStart = 0;
+                    for (let c = 1; c <= COLS; c++) {
+                        const prev = grid[r][c - 1];
+                        const curr = c < COLS ? grid[r][c] : null;
+                        if (curr && prev && curr.color === prev.color) continue;
+                        const runLen = c - runStart;
+                        if (prev && runLen >= 4) {
+                            for (let k = runStart; k < c; k++) {
+                                matched.add(`${r},${k}`);
+                            }
+                        }
+                        runStart = c;
+                    }
+                }
+
+                // Vertikal
+                for (let c = 0; c < COLS; c++) {
+                    let runStart = 0;
+                    for (let r = 1; r <= ROWS; r++) {
+                        const prev = grid[r - 1][c];
+                        const curr = r < ROWS ? grid[r][c] : null;
+                        if (curr && prev && curr.color === prev.color) continue;
+                        const runLen = r - runStart;
+                        if (prev && runLen >= 4) {
+                            for (let k = runStart; k < r; k++) {
+                                matched.add(`${k},${c}`);
+                            }
+                        }
+                        runStart = r;
+                    }
+                }
+
+                return Array.from(matched).map((key) => {
+                    const [r, c] = key.split(',').map(Number);
+                    return { r, c };
+                });
+            }
+
+            function checkMatchesAndAdvance() {
+                const matches = findMatches();
+                if (matches.length > 0) {
+                    comboCount++;
+                    clearingCells = matches;
+                    clearTimer = CLEAR_DURATION;
+                    state = 'CLEARING';
+
+                    const hasVirus = matches.some(({ r, c }) => grid[r][c] && grid[r][c].type === 'virus');
+                    if (hasVirus) sfx.virusPop();
+                    sfx.clear(comboCount);
+
+                    if (comboCount >= 2) {
+                        comboBanner.textContent = `COMBO x${comboCount}!`;
+                        comboBanner.classList.remove('show');
+                        void comboBanner.offsetWidth;
+                        comboBanner.classList.add('show');
+                    }
+
+                    // Partikel für aufgelöste Felder erzeugen
+                    for (const { r, c } of matches) {
+                        const cell = grid[r][c];
+                        if (cell) spawnParticles(c, r, COLORS[cell.color].main);
+                    }
+                } else {
+                    if (countViruses().total === 0) {
+                        triggerLevelClear();
+                    } else {
+                        spawnPill();
+                    }
+                }
+            }
+
+            function finalizeClear() {
+                let virusCleared = 0;
+                const affectedPairs = new Set();
+
+                for (const { r, c } of clearingCells) {
+                    const cell = grid[r][c];
+                    if (!cell) continue;
+                    if (cell.type === 'virus') virusCleared++;
+                    if (cell.type === 'pill' && cell.pairId) affectedPairs.add(cell.pairId);
+                    grid[r][c] = null;
+                }
+
+                // Verbleibende Hälften von getrennten Kapseln als "single" markieren
+                for (let r = 0; r < ROWS; r++) {
+                    for (let c = 0; c < COLS; c++) {
+                        const cell = grid[r][c];
+                        if (cell && cell.type === 'pill' && affectedPairs.has(cell.pairId)) {
+                            cell.pairId = null;
+                            cell.side = 'single';
+                        }
+                    }
+                }
+
+                // Punkte berechnen
+                const mult = SPEED_CONFIG[speedKey].mult;
+                if (virusCleared > 0) {
+                    score += virusCleared * 100 * mult * Math.pow(2, Math.min(comboCount - 1, 4));
+                } else {
+                    score += clearingCells.length * 10 * comboCount;
+                }
+
+                clearingCells = [];
+                updateUI();
+
+                // Prüfen, ob jetzt lose Kapseln fallen müssen
+                state = 'FALLING';
+                fallTimer = FALL_INTERVAL;
+            }
+
+            // Schwerkraft-Schritt für unbefestigte Kapseln (einzelne Hälften oder ganze Paare)
+            function applyGravityStep() {
+                let movedAny = false;
+                const movedPairIds = new Set();
+
+                for (let r = ROWS - 2; r >= 0; r--) {
+                    for (let c = 0; c < COLS; c++) {
+                        const cell = grid[r][c];
+                        if (!cell || cell.type !== 'pill') continue;
+
+                        if (cell.pairId === null) {
+                            // Einzelne Hälfte
+                            if (grid[r + 1][c] === null) {
+                                grid[r + 1][c] = cell;
+                                grid[r][c] = null;
+                                movedAny = true;
+                            }
+                        } else if (!movedPairIds.has(cell.pairId)) {
+                            // Verbundene 2er-Kapsel prüfen
+                            if (cell.side === 'left' && c + 1 < COLS) {
+                                const partner = grid[r][c + 1];
+                                if (partner && partner.pairId === cell.pairId) {
+                                    if (grid[r + 1][c] === null && grid[r + 1][c + 1] === null) {
+                                        grid[r + 1][c] = cell;
+                                        grid[r + 1][c + 1] = partner;
+                                        grid[r][c] = null;
+                                        grid[r][c + 1] = null;
+                                        movedPairIds.add(cell.pairId);
+                                        movedAny = true;
+                                    }
+                                }
+                            } else if (cell.side === 'bottom' && r - 1 >= 0) {
+                                const partner = grid[r - 1][c];
+                                if (partner && partner.pairId === cell.pairId) {
+                                    if (grid[r + 1][c] === null) {
+                                        grid[r + 1][c] = cell;
+                                        grid[r][c] = partner;
+                                        grid[r - 1][c] = null;
+                                        movedPairIds.add(cell.pairId);
+                                        movedAny = true;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (movedAny) {
+                    sfx.fallTick();
+                } else {
+                    checkMatchesAndAdvance();
+                }
+            }
+
+            function spawnParticles(c, r, color) {
+                const cx = OFFSET_X + (c + 0.5) * CELL;
+                const cy = OFFSET_Y + (r + 0.5) * CELL;
+                for (let i = 0; i < 6; i++) {
+                    particles.push({
+                        x: cx,
+                        y: cy,
+                        vx: (Math.random() - 0.5) * 190,
+                        vy: (Math.random() - 0.5) * 190 - 40,
+                        size: 3 + Math.random() * 4,
+                        color,
+                        life: 0.35 + Math.random() * 0.2,
+                        maxLife: 0.55
+                    });
+                }
+            }
+
+            function updateParticles(dtSec) {
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const p = particles[i];
+                    p.x += p.vx * dtSec;
+                    p.y += p.vy * dtSec;
+                    p.vy += 380 * dtSec;
+                    p.life -= dtSec;
+                    if (p.life <= 0) particles.splice(i, 1);
+                }
+            }
+
+            function countViruses() {
+                let red = 0, blue = 0, yellow = 0;
+                for (let r = 0; r < ROWS; r++) {
+                    for (let c = 0; c < COLS; c++) {
+                        const cell = grid[r][c];
+                        if (cell && cell.type === 'virus') {
+                            if (cell.color === 'red') red++;
+                            else if (cell.color === 'blue') blue++;
+                            else if (cell.color === 'yellow') yellow++;
+                        }
+                    }
+                }
+                return { red, blue, yellow, total: red + blue + yellow };
+            }
+
+            function updateUI() {
+                scoreEl.textContent = score;
+                if (score > highscore) {
+                    highscore = score;
+                    saveHighscore(highscore);
+                }
+                highscoreEl.textContent = highscore;
+                levelEl.textContent = virusLevel;
+
+                const counts = countViruses();
+                virusesTotalEl.textContent = counts.total;
+                vRedEl.textContent = counts.red;
+                vBlueEl.textContent = counts.blue;
+                vYellowEl.textContent = counts.yellow;
+                speedIndicatorEl.textContent = SPEED_CONFIG[speedKey].label;
+            }
+
+            // Zeichenfunktionen
+            function drawBottle() {
+                const bx = OFFSET_X;
+                const by = OFFSET_Y;
+                const bw = COLS * CELL;
+                const bh = ROWS * CELL;
+                const neckX = bx + 3 * CELL - 8;
+                const neckW = 2 * CELL + 16;
+
+                // Innerer dunkler Hintergrund
+                ctx.fillStyle = '#05050d';
+                ctx.fillRect(bx, by, bw, bh);
+
+                // Dezentes Gitter
+                ctx.strokeStyle = 'rgba(41, 168, 255, 0.1)';
+                ctx.lineWidth = 1;
+                for (let c = 1; c < COLS; c++) {
+                    ctx.beginPath();
+                    ctx.moveTo(bx + c * CELL, by);
+                    ctx.lineTo(bx + c * CELL, by + bh);
+                    ctx.stroke();
+                }
+                for (let r = 1; r < ROWS; r++) {
+                    ctx.beginPath();
+                    ctx.moveTo(bx, by + r * CELL);
+                    ctx.lineTo(bx + bw, by + r * CELL);
+                    ctx.stroke();
+                }
+
+                // Glasflaschen-Kontur mit Flaschenhals
+                ctx.save();
+                ctx.strokeStyle = '#6ec8ff';
+                ctx.lineWidth = 5;
+                ctx.lineJoin = 'round';
+                ctx.shadowColor = '#29a8ff';
+                ctx.shadowBlur = 10;
+
+                ctx.beginPath();
+                ctx.moveTo(neckX, 18);
+                ctx.lineTo(neckX, by - 14);
+                ctx.lineTo(bx - 3, by);
+                ctx.lineTo(bx - 3, by + bh + 3);
+                ctx.lineTo(bx + bw + 3, by + bh + 3);
+                ctx.lineTo(bx + bw + 3, by);
+                ctx.lineTo(neckX + neckW, by - 14);
+                ctx.lineTo(neckX + neckW, 18);
+                ctx.stroke();
+
+                // Flaschenrand (Lippe oben)
+                ctx.strokeStyle = '#b8e4ff';
+                ctx.lineWidth = 6;
+                ctx.beginPath();
+                ctx.moveTo(neckX - 10, 18);
+                ctx.lineTo(neckX + neckW + 10, 18);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // Süße Retro Pixel-Art Viren mit 2-Frame-Animation
+            function drawVirus(targetCtx, x, y, size, colorKey, frame) {
+                const pal = COLORS[colorKey];
+                const cx = x + size / 2;
+                const cy = y + size / 2;
+                const wobble = frame === 0 ? -1.5 : 1.5;
+
+                targetCtx.save();
+                // Körper
+                targetCtx.fillStyle = pal.main;
+                targetCtx.beginPath();
+                if (colorKey === 'red') {
+                    // Rundlicher Stachel-Virus
+                    targetCtx.arc(cx, cy + wobble, size * 0.36, 0, Math.PI * 2);
+                    targetCtx.fill();
+                    // Fühler/Beinchen
+                    targetCtx.fillRect(cx - size * 0.38, cy - size * 0.38 + wobble, 5, 8);
+                    targetCtx.fillRect(cx + size * 0.38 - 5, cy - size * 0.38 - wobble, 5, 8);
+                    targetCtx.fillRect(cx - size * 0.32, cy + size * 0.28, 6, 6);
+                    targetCtx.fillRect(cx + size * 0.32 - 6, cy + size * 0.28, 6, 6);
+                } else if (colorKey === 'blue') {
+                    // Eckiger, frecher Virus
+                    targetCtx.fillRect(cx - size * 0.34, cy - size * 0.3 + wobble, size * 0.68, size * 0.6);
+                    targetCtx.fillRect(cx - size * 0.42, cy - size * 0.1 + wobble, size * 0.84, size * 0.22);
+                    targetCtx.fillRect(cx - size * 0.26, cy + size * 0.26, 6, 6 + (frame ? 2 : 0));
+                    targetCtx.fillRect(cx + size * 0.26 - 6, cy + size * 0.26, 6, 6 + (frame ? 0 : 2));
+                } else {
+                    // Gelber, zappeliger Virus
+                    targetCtx.arc(cx, cy + wobble, size * 0.33, 0, Math.PI * 2);
+                    targetCtx.fill();
+                    targetCtx.fillRect(cx - size * 0.42, cy - size * 0.22 - wobble, 8, 5);
+                    targetCtx.fillRect(cx + size * 0.42 - 8, cy - size * 0.22 + wobble, 8, 5);
+                    targetCtx.fillRect(cx - 3, cy - size * 0.42 + wobble, 6, 7);
+                }
+
+                // Glanzpunkt
+                targetCtx.fillStyle = pal.light;
+                targetCtx.fillRect(cx - size * 0.2, cy - size * 0.22 + wobble, 5, 5);
+
+                // Augen
+                targetCtx.fillStyle = '#05050d';
+                const eyeOffset = size * 0.14;
+                if (frame === 0) {
+                    targetCtx.fillRect(cx - eyeOffset - 3, cy - 4 + wobble, 5, 5);
+                    targetCtx.fillRect(cx + eyeOffset - 2, cy - 4 + wobble, 5, 5);
+                } else {
+                    targetCtx.fillRect(cx - eyeOffset - 4, cy - 3 + wobble, 7, 3);
+                    targetCtx.fillRect(cx + eyeOffset - 3, cy - 3 + wobble, 7, 3);
+                }
+
+                // Grinsen
+                targetCtx.fillStyle = '#fff';
+                targetCtx.fillRect(cx - 7, cy + 5 + wobble, 14, 3);
+                targetCtx.restore();
+            }
+
+            // Kapsel-Hälfte zeichnen (verbunden oder einzeln)
+            function drawPillHalf(targetCtx, x, y, size, colorKey, side) {
+                const pal = COLORS[colorKey];
+                const pad = 2;
+                const rx = x + pad;
+                const ry = y + pad;
+                const rw = size - pad * 2;
+                const rh = size - pad * 2;
+                const r = size * 0.38;
+
+                targetCtx.save();
+                targetCtx.fillStyle = pal.main;
+                targetCtx.beginPath();
+
+                if (side === 'left') {
+                    targetCtx.roundRect(rx, ry, rw + pad, rh, [r, 0, 0, r]);
+                } else if (side === 'right') {
+                    targetCtx.roundRect(rx - pad, ry, rw + pad, rh, [0, r, r, 0]);
+                } else if (side === 'top') {
+                    targetCtx.roundRect(rx, ry, rw, rh + pad, [r, r, 0, 0]);
+                } else if (side === 'bottom') {
+                    targetCtx.roundRect(rx, ry - pad, rw, rh + pad, [0, 0, r, r]);
+                } else {
+                    // Einzelne Kapselhälfte (rund, exakt so groß wie die Breite/Höhe einer ganzen Pille)
+                    targetCtx.arc(x + size / 2, y + size / 2, rw / 2, 0, Math.PI * 2);
+                }
+                targetCtx.fill();
+
+                // Glanzlicht oben links
+                targetCtx.fillStyle = pal.light;
+                targetCtx.globalAlpha = 0.7;
+                targetCtx.beginPath();
+                targetCtx.roundRect(rx + 5, ry + 5, rw * 0.35, 5, 2);
+                targetCtx.fill();
+
+                // Trennlinie bei verbundenen Hälften
+                targetCtx.globalAlpha = 0.45;
+                targetCtx.fillStyle = pal.dark;
+                if (side === 'left') targetCtx.fillRect(x + size - 2, ry + 3, 2, rh - 6);
+                if (side === 'right') targetCtx.fillRect(x, ry + 3, 2, rh - 6);
+                if (side === 'top') targetCtx.fillRect(rx + 3, y + size - 2, rw - 6, 2);
+                if (side === 'bottom') targetCtx.fillRect(rx + 3, y, rw - 6, 2);
+                targetCtx.restore();
+            }
+
+            function drawNextPill() {
+                nextCtx.fillStyle = '#05050d';
+                nextCtx.fillRect(0, 0, nextCanvas.width, nextCanvas.height);
+                if (!nextPill) return;
+                const size = 44;
+                const startX = (nextCanvas.width - size * 2) / 2;
+                const startY = (nextCanvas.height - size) / 2;
+                drawPillHalf(nextCtx, startX, startY, size, nextPill.c1, 'left');
+                drawPillHalf(nextCtx, startX + size, startY, size, nextPill.c2, 'right');
+            }
+
+            // Statische Virus-Icons für die Seitenleiste zeichnen (frame 0 = unbewegt)
+            function drawSidebarVirusIcons() {
+                const iconMap = [
+                    { id: 'v-icon-red', color: 'red' },
+                    { id: 'v-icon-blue', color: 'blue' },
+                    { id: 'v-icon-yellow', color: 'yellow' }
+                ];
+                iconMap.forEach(({ id, color }) => {
+                    const iconCanvas = document.getElementById(id);
+                    if (!iconCanvas) return;
+                    const iconCtx = iconCanvas.getContext('2d');
+                    iconCtx.clearRect(0, 0, iconCanvas.width, iconCanvas.height);
+                    drawVirus(iconCtx, 0, 0, iconCanvas.width, color, 0);
+                });
+            }
+
+            function draw() {
+                ctx.fillStyle = '#04040a';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                drawBottle();
+
+                const clearingSet = new Set(clearingCells.map((p) => `${p.r},${p.c}`));
+
+                // Grid-Inhalt (Viren & fixierte Kapseln)
+                for (let r = 0; r < ROWS; r++) {
+                    for (let c = 0; c < COLS; c++) {
+                        const cell = grid[r][c];
+                        if (!cell) continue;
+                        const px = OFFSET_X + c * CELL;
+                        const py = OFFSET_Y + r * CELL;
+
+                        if (clearingSet.has(`${r},${c}`)) {
+                            const flash = Math.floor((clearTimer / 60)) % 2 === 0;
+                            ctx.save();
+                            ctx.fillStyle = flash ? '#ffffff' : COLORS[cell.color].light;
+                            ctx.beginPath();
+                            ctx.arc(px + CELL / 2, py + CELL / 2, CELL * 0.42, 0, Math.PI * 2);
+                            ctx.fill();
+                            ctx.restore();
+                        } else if (cell.type === 'virus') {
+                            drawVirus(ctx, px, py, CELL, cell.color, virusFrame);
+                        } else {
+                            drawPillHalf(ctx, px, py, CELL, cell.color, cell.side);
+                        }
+                    }
+                }
+
+                // Aktive fallende Kapsel
+                if (activePill && (state === 'PLAYING' || state === 'PAUSED')) {
+                    const cells = getPillCells(activePill);
+                    for (const cell of cells) {
+                        if (cell.y >= -1) {
+                            drawPillHalf(
+                                ctx,
+                                OFFSET_X + cell.x * CELL,
+                                OFFSET_Y + cell.y * CELL,
+                                CELL,
+                                cell.color,
+                                cell.side
+                            );
+                        }
+                    }
+                }
+
+                // Partikel
+                if (particles.length > 0) {
+                    ctx.save();
+                    for (const p of particles) {
+                        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+                        ctx.fillStyle = p.color;
+                        ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+                    }
+                    ctx.restore();
+                }
+            }
+
+            // Haupt-Schleife
+            function gameLoop(time = 0) {
+                const dt = lastTime ? Math.min(time - lastTime, 100) : 0;
+                lastTime = time;
+
+                virusAnimTimer += dt;
+                if (virusAnimTimer >= 360) {
+                    virusAnimTimer = 0;
+                    virusFrame = 1 - virusFrame;
+                }
+
+                if (state !== 'PAUSED') {
+                    updateParticles(dt / 1000);
+                }
+
+                if (state === 'PLAYING') {
+                    dropTimer += dt;
+                    if (dropTimer >= SPEED_CONFIG[speedKey].interval) {
+                        dropTimer = 0;
+                        if (!movePill(0, 1)) {
+                            lockActivePill();
+                        }
+                    }
+                } else if (state === 'CLEARING') {
+                    clearTimer -= dt;
+                    if (clearTimer <= 0) {
+                        finalizeClear();
+                    }
+                } else if (state === 'FALLING') {
+                    fallTimer -= dt;
+                    if (fallTimer <= 0) {
+                        fallTimer = FALL_INTERVAL;
+                        applyGravityStep();
+                    }
+                }
+
+                draw();
+                rafId = requestAnimationFrame(gameLoop);
+            }
+
+            function startGame(resetScore = true) {
+                initAudio();
+                if (resetScore) score = 0;
+                grid = createEmptyGrid();
+                clearingCells = [];
+                particles = [];
+                activePill = null;
+                comboCount = 0;
+                newHighscoreMsg.style.display = 'none';
+
+                startOverlay.classList.add('hidden');
+                pauseOverlay.classList.add('hidden');
+                levelclearOverlay.classList.add('hidden');
+                gameoverOverlay.classList.add('hidden');
+
+                placeViruses(virusLevel);
+                nextPill = generateNextPillColors();
+                updateUI();
+                spawnPill();
+
+                lastTime = performance.now();
+                if (rafId === null) {
+                    rafId = requestAnimationFrame(gameLoop);
+                }
+            }
+
+            function triggerLevelClear() {
+                state = 'LEVEL_CLEAR';
+                activePill = null;
+                clearScoreEl.textContent = score;
+                updateUI();
+                levelclearOverlay.classList.remove('hidden');
+                sfx.levelClear();
+            }
+
+            function triggerGameOver() {
+                const prevHigh = loadHighscore();
+                state = 'GAME_OVER';
+                activePill = null;
+                finalScoreEl.textContent = score;
+                newHighscoreMsg.style.display = score > prevHigh && score > 0 ? 'block' : 'none';
+                updateUI();
+                gameoverOverlay.classList.remove('hidden');
+                sfx.gameOver();
+            }
+
+            function togglePause() {
+                if (state === 'PLAYING' || state === 'CLEARING' || state === 'FALLING') {
+                    prevState = state;
+                    state = 'PAUSED';
+                    pauseOverlay.classList.remove('hidden');
+                } else if (state === 'PAUSED') {
+                    state = prevState;
+                    pauseOverlay.classList.add('hidden');
+                    lastTime = performance.now();
+                }
+            }
+
+            // Laufendes Spiel sauber zurücksetzen und zurück zur Levelauswahl wechseln
+            function returnToMenu() {
+                state = 'START';
+                prevState = 'PLAYING';
+                activePill = null;
+                clearingCells = [];
+                particles = [];
+                comboCount = 0;
+                dropTimer = 0;
+                grid = createEmptyGrid();
+
+                pauseOverlay.classList.add('hidden');
+                levelclearOverlay.classList.add('hidden');
+                gameoverOverlay.classList.add('hidden');
+                startOverlay.classList.remove('hidden');
+
+                updateStartUI();
+                updateUI();
+                nextCtx.fillStyle = '#05050d';
+                nextCtx.fillRect(0, 0, nextCanvas.width, nextCanvas.height);
+                draw();
+            }
+
+            // Tastatur-Steuerung
+            document.addEventListener('keydown', (e) => {
+                const key = e.key.toLowerCase();
+                if (['arrowleft', 'arrowright', 'arrowdown', 'arrowup', ' '].includes(key)) {
+                    e.preventDefault();
+                }
+
+                if (state === 'START' && (key === 'enter' || key === ' ')) {
+                    startGame(true);
+                    return;
+                }
+                if (state === 'LEVEL_CLEAR' && (key === 'enter' || key === ' ')) {
+                    virusLevel = Math.min(20, virusLevel + 1);
+                    startGame(false);
+                    return;
+                }
+                if (state === 'GAME_OVER' && (key === 'enter' || key === ' ')) {
+                    startGame(true);
+                    return;
+                }
+
+                if (key === 'p') {
+                    togglePause();
+                    return;
+                }
+                if (key === 'r') {
+                    startGame(true);
+                    return;
+                }
+
+                if (state !== 'PLAYING') return;
+
+                switch (key) {
+                    case 'arrowleft':
+                    case 'a':
+                        movePill(-1, 0);
+                        break;
+                    case 'arrowright':
+                    case 'd':
+                        movePill(1, 0);
+                        break;
+                    case 'arrowdown':
+                    case 's':
+                        if (!movePill(0, 1)) {
+                            lockActivePill();
+                        } else {
+                            dropTimer = 0;
+                        }
+                        break;
+                    case ' ':
+                        hardDropPill();
+                        break;
+                    case 'arrowup':
+                    case 'm':
+                        rotatePill(true);
+                        break;
+                    case 'n':
+                        rotatePill(false);
+                        break;
+                }
+            });
+
+            // Startbildschirm-Controls
+            document.getElementById('lvl-minus').addEventListener('click', () => {
+                virusLevel = Math.max(0, virusLevel - 1);
+                updateStartUI();
+            });
+            document.getElementById('lvl-plus').addEventListener('click', () => {
+                virusLevel = Math.min(20, virusLevel + 1);
+                updateStartUI();
+            });
+            document.querySelectorAll('.speed-btn').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.speed-btn').forEach((b) => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    speedKey = btn.dataset.speed;
+                    speedIndicatorEl.textContent = SPEED_CONFIG[speedKey].label;
+                });
+            });
+
+            // Haupt-Buttons
+            document.getElementById('start-btn').addEventListener('click', () => startGame(true));
+            document.getElementById('resume-btn').addEventListener('click', togglePause);
+            document.getElementById('pause-restart-btn').addEventListener('click', () => startGame(true));
+            document.getElementById('next-level-btn').addEventListener('click', () => {
+                virusLevel = Math.min(20, virusLevel + 1);
+                startGame(false);
+            });
+            document.getElementById('restart-btn').addEventListener('click', () => startGame(true));
+            document.getElementById('pause-btn').addEventListener('click', togglePause);
+            document.getElementById('reset-btn').addEventListener('click', () => startGame(true));
+
+            // Levelauswahl-Buttons (Seitenleiste & Overlays)
+            document.getElementById('menu-btn').addEventListener('click', returnToMenu);
+            document.getElementById('pause-menu-btn').addEventListener('click', returnToMenu);
+            document.getElementById('clear-menu-btn').addEventListener('click', returnToMenu);
+            document.getElementById('gameover-menu-btn').addEventListener('click', returnToMenu);
+
+            soundToggleBtn.addEventListener('click', () => {
+                initAudio();
+                soundEnabled = !soundEnabled;
+                soundToggleBtn.textContent = soundEnabled ? 'TON: AN' : 'TON: AUS';
+                soundToggleBtn.classList.toggle('muted', !soundEnabled);
+            });
+
+            // Initialisierung
+            grid = createEmptyGrid();
+            drawSidebarVirusIcons();
+            updateStartUI();
+            updateUI();
+            draw();
+        })();
+    </script>
+</body>
+</html>
