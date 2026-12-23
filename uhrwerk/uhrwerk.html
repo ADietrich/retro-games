@@ -1,0 +1,225 @@
+<!doctype html><html lang=de><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=theme-color content="#f6f2e8"><title>Uhrwerk</title>
+<style>#modes,#tools,#actions,#targets{display:flex;gap:6px;justify-content:center}
+#modes{margin:8px auto 12px;width:94%;background:#e8e2d4;border-radius:20px;padding:4px}
+#modes button,#tools button,#actions button{flex:1;font-size:14px}
+#modes button{min-height:36px}
+#modes .active,#tools .active,#advance{background:#154843;color:#fff7e2}
+#hard{width:min(92vw,450px,52svh);min-width:min(320px,92vw);margin:auto}
+#hard h1{font-size:clamp(23px,3.7vh,32px);margin:2px 0 10px}
+#grid{display:grid;gap:3px;padding:7px;background:#08282b;border-radius:20px;border:3px solid #ba914d;box-shadow:0 6px 12px #362a191f;aspect-ratio:1}
+#grid button{min-width:0;min-height:0;border-radius:12%;background:linear-gradient(145deg,#24484a,#123135);position:relative;overflow:hidden}
+#grid button.power{background:linear-gradient(145deg,#32685d,#18514b)}
+#grid button.focus{outline:3px solid #ffc367;z-index:1}
+#grid button:focus-visible{outline:2px solid white;z-index:2}
+#grid svg{position:absolute;inset:0}
+#targets{margin:12px auto 6px;gap:4px}
+#targets div{flex:1;background:#e8e1d4;border-radius:10px;padding:5px 0;font-size:12px;line-height:1.45}
+#targets span{display:block;font-weight:bold;font-size:14px}
+#targets .ok{background:#b4e3cc;color:#084238}
+#info{font-size:13px;min-height:39px;display:grid;align-content:center;line-height:1.35}
+#tools button{background:#e8e1d4}
+#advance{width:100%;margin-top:5px}
+#actions button{font-size:13px}
+#actions{margin-top:3px}
+#modal{max-height:87svh}
+@media(max-height:780px){main:has(#easy[hidden]){padding-top:4px}#modes{margin:2px auto 6px}#hard{width:min(92vw,48svh)}#hard h1{margin-bottom:5px}#targets{margin-top:6px}}
+#grid button svg{width:100%;height:100%}
+</style><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}body{margin:0;background:#f6f2e8;color:#133c3b;font:15px system-ui;text-align:center}main{width:min(94vw,480px);margin:auto;padding:clamp(10px,3vh,32px) 0}header,section,footer,nav{display:flex;align-items:center;justify-content:space-between}header{padding:0 10px}strong{font:bold 27px Georgia;letter-spacing:-1px;display:flex;gap:8px;align-items:center}button{font:inherit;font-weight:600;cursor:pointer;border:none;background:none;color:inherit;padding:0;min-width:44px;min-height:44px;border-radius:16px;touch-action:manipulation}button:active{background:#0001}svg{display:block;width:100%;overflow:visible}button svg,strong svg{width:24px;margin:auto}strong svg{width:32px}h1{font:normal clamp(27px,4.4vh,40px) Georgia;margin:6px 0 8px}small{font-size:11px;letter-spacing:2px;font-weight:750;color:#856031}#level{margin-top:clamp(8px,2vh,22px);display:block}#board{width:min(93vw,50svh,445px);margin:0 auto;filter:drop-shadow(0 9px 7px #30260930);touch-action:none}#msg{margin:14px 0;min-height:22px;font-size:14px;font-weight:500}section{background:#eae4d7;border:1px solid #dfd7c7;padding:8px;border-radius:22px;gap:5px;margin:0 6px}section button{position:relative;background:#fffcf3;box-shadow:0 2px 3px #59381020;flex:1;display:grid;place-items:center;height:clamp(74px,12vh,106px);touch-action:none}section svg{width:min(100%,94px,11vh)}b{position:absolute;bottom:3px;right:4px;color:white;background:#194743;border-radius:20px;font-size:12px;width:21px;line-height:21px}.on{outline:2px solid #147869;background:#dcf2e6}button:disabled{opacity:.35}footer{margin:10px 8px;font-size:14px}footer button{display:flex;gap:7px;align-items:center;padding:0 10px}footer svg{width:19px}#next,dialog button.done{background:#134a45;color:white;padding:0 25px;margin:auto;min-height:48px}dialog{border:none;border-radius:24px;color:inherit;background:#fffcf3;width:min(90vw,390px);padding:24px;line-height:1.55}dialog::backdrop{background:#07262499}dialog p{text-align:left}dialog div{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:20px}dialog div button{background:#ede5d4}#ghost{position:fixed;pointer-events:none;width:84px;transform:translate(-50%,-70%);filter:drop-shadow(0 6px 5px #0006)}[hidden]{display:none!important}
+</style>
+<main><header><strong id=brand>Uhrwerk</strong><nav><button id=list aria-label="Level wählen"></button><button id=help aria-label=Spielanleitung></button></nav></header>
+<div id=modes><button id=classic>Werkstatt</button><button id=pro>Meistermodus</button></div><div id=easy><small id=level></small><h1 id=title></h1>
+<svg id=board viewBox="-180 -180 360 360" aria-label="Uhrwerk mit freien Achsen"></svg>
+<div id=msg aria-live=polite></div><section id=tray></section>
+<footer><button id=reset>Neustart</button><button id=hint>Tipp</button><button id=next hidden>Weiter</button></footer></div>
+<div id=hard hidden><small id=rank></small><h1 id=name></h1>
+<div id=grid></div><div id=targets></div>
+<div id=info aria-live=polite></div>
+<div id=tools><button id=turn>↻ Drehen</button><button id=swap>⇄ Tauschen</button></div>
+<button id=advance hidden></button>
+<div id=actions><button id=undo>↶ Zurück</button><button id=restart>Neustart</button><button id=clue>Tipp</button></div></div></main>
+<dialog id=modal><article></article><button class=done onclick="this.parentNode.close()">Schließen</button></dialog><div id=ghost hidden></div>
+<script>
+const $=s=>document.getElementById(s),B=$('board'),T=$('tray'),M=$('msg'),G=$('ghost')
+const icon=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>'
+$('brand').insertAdjacentHTML('afterbegin',icon('<circle cx="12" cy="12" r="10"/><path d="M12 5v7l5 3M5 12h1m6 6v1m6-7h1"/>'))
+$('list').innerHTML=icon('<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>')
+$('help').innerHTML=icon('<circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 116 0c0 3-3 2-3 5m0 3v.2"/>')
+$('reset').insertAdjacentHTML('afterbegin',icon('<path d="M4 5v6h6M4 11a8 8 0 118 9"/>'))
+$('hint').insertAdjacentHTML('afterbegin',icon('<path d="M9 17c0-4-4-4-4-8a7 7 0 0114 0c0 4-4 4-4 8zM10 21h4"/>'))
+const levels=[
+['Der erste Takt','432','rrrr'],['Um die Ecke','243','rrdd'],['Die Brücke','3243','ruurr'],['Pendelschlag','4232','rrdrr'],['Aufzug','23432','uurrdd'],['Doppelte Wende','34223','rddrru'],['Unruh','23423','rrurrd'],['Das Federhaus','322432','urrdddl'],['Minutenwerk','243232','rrddllu'],['Gangreserve','324232','urrddrr'],['Die Spirale','3232423','rrddlllu'],['Meisterstück','23423232','urrdddllu']]
+const circle=(r,f,s='none',w=1,x=0,y=0)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+f+'" stroke="'+s+'" stroke-width="'+w+'"/>'
+const group=(x,y,v,a=0)=>'<g transform="translate('+x+' '+y+') rotate('+a+')">'+v+'</g>'
+const repeat=(n,fn)=>Array.from({length:n},(_,i)=>group(0,0,fn(i),i*360/n)).join('')
+let defs='<defs><radialGradient id="dial"><stop stop-color="#285954"/><stop offset="1" stop-color="#092b2d"/></radialGradient>'
+for(let [id,c] of Object.entries({gold:['ffeabe','bb792d','ffe3a2','cc8a36','ffe4a3'],rim:['725027','fff0bd','ae7936','ffeca8','825428'],red:['ffe0ab','f48348','bb4223'],green:['e3ffe2','79d6b1','268972']}))defs+='<linearGradient id="'+id+'" x2="95%" y2="65%">'+c.map((v,i)=>'<stop offset="'+i/(c.length-1)+'" stop-color="#'+v+'"/>').join('')+'</linearGradient>'
+defs+='</defs>'
+function wheel(r,type='gold'){
+let n=r/2.5,d=''
+for(let i=0;i<n;i++)for(let [j,h] of [[-.5,-2.8],[-.32,-2.8],[-.17,2.4],[.17,2.4],[.32,-2.8]]){
+let a=(i+j)*2*Math.PI/n;d+=(d?'L':'M')+((r+h)*Math.cos(a)).toFixed(2)+' '+((r+h)*Math.sin(a)).toFixed(2)}
+let fill='url(#'+type+')',k=r-8
+let body='<path d="'+d+'Z M-'+k+' 0a'+k+' '+k+' 0 1 0 '+2*k+' 0a'+k+' '+k+' 0 1 0 -'+2*k+' 0" fill-rule="evenodd" fill="'+fill+'" stroke="#72481f" stroke-width=".7"/>'
+body+=circle(k+2,'none','#fff7cd',.75)+repeat(r==20?4:6,()=>'<path d="M-3 -'+(k+1)+'H3L2 0H-2Z" fill="'+fill+'"/>')+circle(8,fill,'#805126')+circle(4,'#173335','#fff3bd')+circle(2,'#b3beba')
+return body}
+function dial(){let s=circle(175,'url(#rim)','#84572b')+circle(171,'#103233','#fff2c6')+circle(167,'url(#dial)','#c7a466')+repeat(60,i=>'<path d="M0 -162v'+(i%5?5:10)+'" stroke="'+(i%5?'#75958a':'#ffe0a2')+'" stroke-width="'+(i%5?1:2.6)+'"/>')+circle(147,'none','#57746b',.6)
+for(let i of [45,135,225,315])s+=group(0,0,group(0,-157,circle(5,'url(#gold)','#051d20')+'<path d="M-3 0H3" stroke="#674522"/>',30),i)
+return s}
+let L=0,A,P,sel,won,scale,drag,solved=[],tip=-1
+try{[L,solved]=JSON.parse(localStorage.uhrwerk)}catch{}
+function start(l){
+L=l;let [name,code,dirs]=levels[L];A=[30,...Array.from(code,x=>10*x),30];P=[[0,0]]
+for(let [i,c] of [...dirs].entries()){let [x,y]=P[i],d=A[i]+A[i+1];P.push([x+d*((c=='r')-(c=='l')),y+d*((c=='d')-(c=='u'))])}
+for(let j of [0,1]){let v=P.map(p=>p[j]),m=(Math.max(...v)+Math.min(...v))/2;P.forEach(p=>p[j]-=m)}
+scale=Math.min(1.22,144/Math.max(...P.map(([x,y],i)=>Math.hypot(x,y)+A[i]+3)))
+sel=0;tip=-1;won=false;P.forEach((p,i)=>p[2]=i&&i<P.length-1?0:30)
+$('level').textContent='LEVEL '+String(L+1).padStart(2,'0')+' / '+levels.length
+$('title').textContent=name;render('Verbinde das orange Rad mit der kleinen Uhr.');save()}
+function save(){try{localStorage.uhrwerk=JSON.stringify([L,solved])}catch{}}
+function count(r){return A.filter(v=>v==r).length-P.filter(p=>p[2]==r).length}
+function render(msg){
+let s='',live=true,phase=0
+for(let [i,[x,y,r]] of P.entries()){
+if(i){let [u,v,t]=P[i-1];live=live&&r+t===A[i]+A[i-1];phase=.5-phase}
+if(!r){s+=group(x,y,'<circle r="18" stroke="'+(tip===i?'#ffca68':'#80a79b')+'" stroke-width="1.6" stroke-dasharray="3 4" fill="#051d2044"/>'+circle(8,'#092426','#77928a')+circle(5,'url(#gold)')+circle(2,'#745027')+(tip===i?circle(A[i],'none','#ffd17a',2):''));continue}
+let end=i==P.length-1,deg=phase*900/r
+s+=group(x,y+2,circle(r-1,'#00171677'))+group(x,y,'<g transform="rotate('+deg+')">'+wheel(r,!i?'red':end?'green':'gold')+(live?'<animateTransform attributeName="transform" type="rotate" from="'+deg+'" to="'+(deg+(i%2?-360:360))+'" dur="'+r*.36+'s" repeatCount="indefinite"/>':'')+'</g>'+(end?circle(21,'#fff5d9','#13413f',2)+repeat(12,()=>circle(1.1,'#254440','none',0,0,-17))+'<path d="M0 0l-8 -6" stroke="#163637" stroke-width="3"/><g><path d="M0 3V-14" stroke="#c85a31" stroke-width="2"/>'+(live?'<animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="4s" repeatCount="indefinite"/>':'')+'</g>'+circle(2,'#122e30'):''))
+}
+B.innerHTML=defs+dial()+'<g transform="scale('+scale+')">'+s+'</g>'
+won=!!live
+if(won){if(!solved.includes(L))solved.push(L);save();msg='Die Uhr läuft!  ·  '+solved.length+' von 12 geschafft';$('next').textContent=L==11?'Levelübersicht':'Nächstes Level →'}
+M.textContent=msg;T.innerHTML=''
+for(let r of [20,30,40]){
+let b=document.createElement('button');b.disabled=!count(r)||won;b.className=sel==r?'on':'';b.setAttribute('aria-label',({20:'Klein',30:'Mittel',40:'Groß'})[r]);b.innerHTML='<svg viewBox="-46 -46 92 92">'+wheel(r)+'</svg><b>'+count(r)+'</b>';b.onpointerdown=e=>begin(e,r);b.onclick=e=>{if(!e.detail)choose(r)};T.append(b)}
+$('reset').hidden=$('hint').hidden=won;$('next').hidden=!won
+}
+function choose(r){sel=r;tip=-1;render('Tippe auf eine freie Achse.')}
+function begin(e,r){if(!e.isPrimary||won)return;drag=[e.clientX,e.clientY,r];G.innerHTML='<svg viewBox="-45 -45 90 90">'+wheel(r)+'</svg>'}
+window.onpointermove=e=>{if(!drag||!e.isPrimary)return;let [x,y]=drag;if(Math.hypot(e.clientX-x,e.clientY-y)>6){G.hidden=false;G.style.left=e.clientX+'px';G.style.top=e.clientY+'px'}}
+window.onpointercancel=()=>{G.hidden=true;drag=null}
+function hit(e){let q=B.getBoundingClientRect(),d=q.width/360*scale,best=-1,min=26
+P.forEach(([x,y],i)=>{let h=Math.hypot((e.clientX-q.left-q.width/2)/d-x,(e.clientY-q.top-q.height/2)/d-y);if(i&&i<P.length-1&&h<min){min=h;best=i}});return best}
+window.onpointerup=e=>{if(!drag||!e.isPrimary)return;let r=drag[2],i=hit(e);window.onpointercancel();if(i<0)choose(r);else put(i,r)}
+B.onclick=e=>{if(won)return;let i=hit(e);if(i<0)return;if(P[i][2]){P[i][2]=sel=0;tip=-1;render('Rad entfernt. Wähle ein neues Zahnrad.')}else if(sel)put(i,sel);else M.textContent='Wähle zuerst unten ein Zahnrad.'}
+function put(i,r){
+if(!count(r)||won)return
+sel=0;tip=-1
+if(P.some(([x,y,t],j)=>j!=i&&Math.hypot(x-P[i][0],y-P[i][1])<r+t-.1)){render('Zu eng! Hier stoßen die Räder zusammen.');return}
+P[i][2]=r;render(P.every(p=>p[2])?'Eine Lücke! Tippe ein Rad an, um es zu lösen.':'Setze das nächste Rad ein.')}
+$('hint').onclick=()=>{let i=P.findIndex((p,j)=>p[2]!=A[j]);if(i<0)return;P.forEach((p,j)=>{if(j>=i&&p[2]!=A[j])p[2]=0});tip=i;sel=A[i];render('Setze das markierte Rad auf den goldenen Ring.')}
+$('reset').onclick=()=>start(L)
+$('next').onclick=()=>L==11?menu():start(L+1)
+function show(html){document.querySelector('article').innerHTML=html;$('modal').showModal()}
+function menu(){show('<h2>Level wählen</h2><div>'+levels.map((a,i)=>'<button onclick="start('+i+');document.querySelector(\'dialog\').close()">'+(i+1)+(solved.includes(i)?' ✓':'')+'</button>').join('')+'</div>')}
+$('list').onclick=menu
+$('help').onclick=()=>show('<h2>So läuft die Uhr</h2><p>Das orange Rad treibt das Uhrwerk an. Verbinde es über die freien Achsen mit der kleinen Uhr.</p><p>Ziehe ein Rad auf eine Achse oder tippe erst das Rad und dann die Achse an. Die Zahl zeigt den Vorrat. Tippe ein eingesetztes Rad an, um es zu entfernen.</p><p>Wenn die Zähne greifen, dreht sich das nächste Rad. Ein Tipp entfernt falsch platzierte Räder und zeigt dir den nächsten Schritt.</p>')
+start(L)
+</script><script>(()=>{
+const names=['Doppelantrieb','Die Weiche','Gegenlauf','Mondphase','Chronograph','Drei Zeitzonen','Schaltjahr','Rattrapante','Ewiger Kalender','Das große Kaliber']
+const read=(k,f)=>{try{return JSON.parse(localStorage[k])??f}catch{return f}}
+const write=(k,x)=>{try{localStorage[k]=JSON.stringify(x)}catch{}}
+let index=read('masterIndex',0),done=read('masterDone',[]),hard=true,game,history=[],swap=false,pick=-1,highlight=-1,win=false
+const oldHelp=$('help').onclick,oldList=$('list').onclick
+const bits=[1,2,4,8],rot=x=>((x<<1)&15)|(x>>3),letters='ABCDE'
+const adj=(i,n)=>[i-n,i%n===n-1?-1:i+1,i+n,i%n?i-1:-1]
+const label=v=>v===undefined?'–':(v>0?'↻':'↺')+({'0.125':'⅛','0.25':'¼','0.5':'½'}[Math.abs(v)]||Math.abs(v))+'×'
+const mark=m=>m===1?'':m===-1?'↺':m===2?'×2':'÷2'
+function flow(g){
+let {n,links,motors,root}=g,q=[root],v=[];v[root]=1
+for(let i of q)adj(i,n).forEach((j,d)=>{
+if((links[i]&bits[d])&&(links[j]&bits[(d+2)%4])&&v[j]===undefined){
+v[j]=-v[i]*motors[j];q.push(j)}})
+return {v,total:q.length,ok:g.ends.map((i,k)=>g.goals[k]===v[i])}
+}
+function make(l){
+let seed=312789+l*977,rand=n=>Math.floor((seed=seed*16807%2147483647)/2147483647*n)
+let n=l<3?4:l<7?5:6,N=n*n,t=[2,3,3,3,4,4,4,4,5,5][l]
+for(let attempt=0;attempt<50000;attempt++){
+let root=rand(N),stack=[root],links=Array(N).fill(0)
+while(stack.length){
+let i=stack.at(-1),nb=adj(i,n),opts=nb.map((j,d)=>links[j]===0?d:-1).filter(d=>d>=0)
+if(!opts.length){stack.pop();continue}
+let d=opts[rand(opts.length)],j=nb[d];links[i]|=bits[d];links[j]|=bits[(d+2)%4];stack.push(j)}
+let ids=links.map((_,i)=>i),ends=ids.filter(i=>i!==root&&bits.includes(links[i]))
+if(ends.length!==t||!bits.includes(links[root]))continue
+let free=ids.filter(i=>i!==root&&!ends.includes(i)),motors=ids.map(()=>1)
+function shuffle(a){for(let j=a.length-1;j>0;j--){let k=rand(j+1);[a[j],a[k]]=[a[k],a[j]]}}
+shuffle(free)
+let parts=[2,.5,-1,2,.5,-1,2,.5,-1,2,.5,-1].slice(0,3+l)
+parts.forEach((v,j)=>motors[free[j]]=v)
+let g={n,root,ends,links,motors,goals:[]}
+let {v}=flow(g);g.goals=ends.map(i=>v[i])
+if(g.goals.some(x=>Math.abs(x)>4||Math.abs(x)<.25)||new Set(g.goals).size<Math.min(3,t))continue
+g.solution=links.slice();g.correct=motors.slice()
+shuffle(free);g.motors=ids.map(()=>1);parts.forEach((v,j)=>g.motors[free[j]]=v)
+if(flow(g).ok.filter(x=>!x).length<Math.ceil(t*.66))continue
+g.links=links.map((x,i)=>{if(i===root||ends.includes(i))return x;for(let j=rand(4);j;j--)x=rot(x);return x})
+return g}
+throw Error('Kein Spielplan')}
+function state(){return [game.links.slice(),game.motors.slice()]}
+function remember(){history.push(state());if(history.length>150)history.shift();highlight=-1}
+function load(l,reset=false){
+index=l;write('masterIndex',l);game=make(l);history=[];pick=highlight=-1;swap=false
+let st=read('werk'+l,null)
+if(!reset&&st)[game.links,game.motors]=st
+draw()}
+function draw(message){
+const {n,root,ends,links,motors,goals}=game,{total,v,ok}=flow(game),full=total===n*n
+win=full&&ok.every(Boolean)
+if(win&&!done.includes(index)){done.push(index);write('masterDone',done)}
+write('werk'+index,state())
+$('rank').textContent='MEISTER '+(index+1)+' / 10   ·   '+total+' / '+n*n+' ACHSEN'
+$('name').textContent=names[index]
+let board=$('grid');board.style.gridTemplateColumns='repeat('+n+',1fr)';board.innerHTML=''
+links.forEach((x,i)=>{
+let b=document.createElement('button'),k=ends.indexOf(i),fixed=k>=0||i===root,on=v[i]!==undefined
+let color=i===root?'#ff8b50':k>=0?ok[k]?'#83f0bd':'#f9f2d6':on?'#ffd587':'#95afa9'
+let txt=i===root?'↻':k>=0?letters[k]:mark(motors[i])
+let pipes=bits.map((u,d)=>x&u?group(0,0,'<path d="M0 0V-52" stroke="#092327" stroke-width="16"/><path d="M0 0V-52" stroke="'+(on?'#eabb70':'#73938e')+'" stroke-width="9"/><path d="M-2 0V-52" stroke="#fff9" stroke-width="2"/>',90*d):'').join('')
+let gear='<g>'+repeat(12,()=>'<rect x="-4.8" y="-35" width="9.6" height="10" rx="1.5" fill="'+color+'"/>')+circle(29,color)+circle(23,'#113537')+(!txt?repeat(6,()=>'<path d="M0 0V-24" stroke="'+color+'" stroke-width="5"/>')+circle(9,color)+circle(4,'#0e3331'):'')+(on?'<animateTransform attributeName="transform" type="rotate" from="0" to="'+Math.sign(v[i])*360+'" dur="'+6/Math.abs(v[i])+'s" repeatCount="indefinite"/>':'')+'</g>'
+if(k>=0)gear+=circle(21,'#fff6dc')+repeat(12,()=>circle(1,'#18413e','none',0,0,-18))+'<g><path d="M0 4V-16" stroke="#b84220" stroke-width="3"/>'+(on?'<animateTransform attributeName="transform" type="rotate" from="0" to="'+Math.sign(v[i])*360+'" dur="'+6/Math.abs(v[i])+'s" repeatCount="indefinite"/>':'')+'</g>'+circle(3,'#113537')+circle(14,'#0a292a','none',0,-32,-32)+'<text x="-32" y="-24" font-size="23" fill="white" text-anchor="middle">'+txt+'</text>'
+b.innerHTML='<svg viewBox="-50 -50 100 100">'+pipes+gear+'<text y="1" dominant-baseline="central" text-anchor="middle" fill="'+color+'" font-weight="700" font-size="'+(txt.length>1?26:34)+'">'+(k>=0?'':txt)+'</text></svg>'
+b.className=(on?'power ':'')+([pick,highlight].includes(i)?'focus':'')
+b.ariaLabel='Zeile '+(1+Math.floor(i/n))+' Spalte '+(1+i%n)+' '+(txt||'Zahnrad')
+b.onclick=()=>act(i);board.append(b)})
+$('targets').innerHTML=ends.map((i,k)=>'<div class="'+(ok[k]?'ok':'')+'"><span>'+letters[k]+' '+label(goals[k])+'</span>'+(ok[k]?'✓ ': 'Ist ')+label(v[i])+'</div>').join('')
+$('turn').className=swap?'':'active';$('swap').className=swap?'active':''
+$('tools').hidden=win;$('advance').hidden=!win
+$('advance').textContent=index===9?'Meisterübersicht':'Weiter zu Meister '+(index+2)+' →'
+$('undo').disabled=!history.length;$('clue').disabled=win
+$('info').textContent=win?'Alle Zeiger laufen richtig!  ·  '+done.length+' von 10 geschafft':message||(swap?(pick<0?'Wähle zwei Räder, um ihre Einsätze zu tauschen.':'Wähle das zweite Rad. Leere Naben sind erlaubt.'):full?'Alle Achsen laufen. Tausche jetzt die Einsätze.':'Drehe die Räder, bis alle mit dem orangefarbenen Antrieb verbunden sind.')
+}
+function act(i){
+if(win)return
+if(i===game.root||game.ends.includes(i)){draw('Antrieb und Zeiger sind fest montiert.');return}
+if(swap){
+if(pick<0){pick=i;draw();return}
+let m=game.motors
+if(m[i]!==m[pick]){remember();[m[i],m[pick]]=[m[pick],m[i]]}pick=-1
+}else{remember();game.links[i]=rot(game.links[i])}
+draw()}
+function mode(s){swap=s;pick=highlight=-1;draw()}
+$('turn').onclick=()=>mode(false);$('swap').onclick=()=>mode(true)
+$('undo').onclick=()=>{if(history.length){[game.links,game.motors]=history.pop();pick=highlight=-1;draw()}}
+$('restart').onclick=()=>{remember();let fresh=make(index);game=fresh;pick=-1;swap=false;draw()}
+$('clue').onclick=()=>{
+let {links,solution,n,ends,goals}=game,{v,total}=flow(game)
+pick=-1;highlight=-1
+if(total<n*n){swap=false;highlight=links.findIndex((x,i)=>x!==solution[i]&&adj(i,n).some(j=>v[j]!==undefined))
+draw('Prüfe die Anschlüsse am markierten Rad. Auch die Randfelder müssen passen.')}
+else{swap=true;let k=ends.findIndex((i,k)=>v[i]!==goals[k]),r=goals[k]/v[ends[k]]
+draw('Pfad '+letters[k]+': '+(r<0?'Richtung wechseln. ':'')+(Math.abs(r)>1?'Tempo × '+Math.abs(r):Math.abs(r)<1?'Tempo ÷ '+1/Math.abs(r):'Tempo beibehalten.'))}}
+function select(){
+show('<h2>Meistermodus</h2><div>'+names.map((a,i)=>'<button data-l="'+i+'">'+(i+1)+(done.includes(i)?' ✓':'')+'</button>').join('')+'</div>')
+document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{load(+b.dataset.l);$('modal').close()})}
+$('advance').onclick=()=>index===9?select():load(index+1)
+function help(){show('<h2>Meistermodus</h2><p><strong style="font-size:18px">1. Kraft übertragen</strong>Tippe auf ein Rad, um seine Anschlüsse um 90° zu drehen. Verbinde alle Felder mit dem orangefarbenen Antrieb. Er startet mit ↻ 1×. Die Buchstaben und der Antrieb bleiben fest.</p><p><bdi>2. Zeiger abstimmen</bdi><br>Unter jedem Ziel steht der aktuelle Wert. ↻ bedeutet rechtsherum, ↺ linksherum. Jeder Übergang zum nächsten Rad kehrt die Richtung um, auch am Ziel.</p><p>Unter „Tauschen“ tippst du zwei Räder an. Nur ihre Einsätze wechseln den Platz. Eine leere Nabe ist erlaubt. ×2 verdoppelt, ÷2 halbiert das Tempo. ↺ kehrt die Richtung ein weiteres Mal um.</p><p>Verfolge die Wege vom Antrieb aus. Vor einer Verzweigung wirkt ein Einsatz auf alle nachfolgenden Zeiger. Alle Achsen müssen laufen und alle Ziele grün sein.</p>')}
+function change(h){
+hard=h;$('easy').hidden=h;$('hard').hidden=!h;$('classic').className=h?'':'active';$('pro').className=h?'active':''
+$('help').onclick=h?help:oldHelp;$('list').onclick=h?select:oldList
+if(h)draw()}
+$('classic').onclick=()=>change(false);$('pro').onclick=()=>change(true)
+load(index);change(true)
+})()
+</script></html>
